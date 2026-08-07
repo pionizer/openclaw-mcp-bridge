@@ -1,0 +1,12 @@
+# .github/dependabot.yml (RFC-0046 baseline; created by pion standards apply)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
