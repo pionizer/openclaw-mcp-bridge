@@ -1,0 +1,60 @@
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      # Fail loud if ELECTRON_GITHUB_TOKEN isn't registered as a Dependabot
+      # secret. GitHub's security model restricts Dependabot-triggered
+      # pull_request events to Dependabot secrets only (not Actions secrets).
+      # Without this guard, downstream gh CLI steps would silently no-op.
+      # See: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions
+      - name: Verify Dependabot secret is available
+        env:
+          ELECTRON_GITHUB_TOKEN: ${{ secrets.ELECTRON_GITHUB_TOKEN }}
+        run: |
+          if [ -z "${ELECTRON_GITHUB_TOKEN}" ]; then
+            echo "::error::ELECTRON_GITHUB_TOKEN is empty in this Dependabot workflow run."
+            echo "::error::This usually means the secret is registered under Settings -> Secrets and variables -> Actions but NOT under Settings -> Secrets and variables -> Dependabot."
+            echo "::error::Register it as a Dependabot secret per DEC-0095 to fix."
+            exit 1
+          fi
+          echo "ELECTRON_GITHUB_TOKEN is available; proceeding."
+
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
+        with:
+          github-token: ${{ secrets.ELECTRON_GITHUB_TOKEN }}
+
+      - name: Auto-approve patch and minor updates
+        if: >
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.ELECTRON_GITHUB_TOKEN }}
+
+      - name: Auto-merge patch and minor updates
+        if: >
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.ELECTRON_GITHUB_TOKEN }}
+
+      - name: Label major updates for manual review
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        run: gh pr edit "$PR_URL" --add-label "needs-review-major"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.ELECTRON_GITHUB_TOKEN }}
