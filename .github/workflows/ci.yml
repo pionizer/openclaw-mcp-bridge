@@ -1,0 +1,14 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  ci:
+    uses: pionizer/pi-infra/.github/workflows/ci-shared.yml@main
+    with:
+      test-install: "npm ci"
+      test-command: "npm test"
+      event-action: ${{ github.event.action }}
