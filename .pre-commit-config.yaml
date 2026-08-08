@@ -1,0 +1,32 @@
+# .pre-commit-config.yaml
+# Pionizer standard hooks (RFC-0046 baseline; created by pion standards apply)
+minimum_pre_commit_version: "3.0.0"
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.43.0
+    hooks:
+      - id: typos
+        args: [--diff]
+
+  - repo: https://github.com/fxstein/ascii-guard
+    rev: v2.3.0
+    hooks:
+      - id: ascii-guard
+        types: [markdown]
+
+  # validate-branch-name: org branch grammar (RFC-0046 baseline;
+  # added by pion standards apply)
+  - repo: local
+    hooks:
+      - id: validate-branch-name
+        name: validate-branch-name
+        language: script
+        entry: scripts/validate-branch-name.sh
+        always_run: true
+        pass_filenames: false
