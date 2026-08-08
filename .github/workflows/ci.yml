@@ -1,14 +1,37 @@
-name: CI
+# Standalone CI producing the org-standard `ci / lint` and `ci / test`
+# check contexts. This repo is PUBLIC, and GitHub forbids a public repo
+# from calling a private repo's reusable workflow, so the usual
+# `uses: pionizer/pi-infra/.github/workflows/ci-shared.yml@main`
+# reference is structurally impossible here - the declared exception in
+# pi-infra's config/repo-standards.yaml records exactly that (RFC-0046,
+# PIO-1817).
+name: ci
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited]
 
+permissions:
+  contents: read
+
 jobs:
-  ci:
-    uses: pionizer/pi-infra/.github/workflows/ci-shared.yml@main
-    with:
-      test-install: "npm ci"
-      test-command: "npm test"
-      event-action: ${{ github.event.action }}
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+      - name: pre-commit (all files)
+        run: uvx pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
